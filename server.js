@@ -9,7 +9,8 @@ const { spawn } = require("child_process");
 
 const PORT = process.env.PORT || 3000;
 const MODEL_PATH = process.env.MODEL_PATH || path.join(__dirname, "models_saved", "model.pth");
-const PYTHON_CMD = process.env.PYTHON_CMD || "python3";
+const PYTHON_CMD = process.env.PYTHON_CMD || (process.platform === "win32" ? "python" : "python3");
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 const RUNTIME_DIR = path.join(__dirname, ".runtime");
 const UPLOAD_DIR = path.join(RUNTIME_DIR, "uploads");
@@ -17,6 +18,7 @@ const WORKER_PATH = path.join(RUNTIME_DIR, "inference_worker.py");
 
 fs.mkdirSync(RUNTIME_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
 const PYTHON_WORKER_CODE = String.raw`
 import sys
@@ -252,6 +254,7 @@ function validateModelFile() {
 
 let workerProcess = null;
 let workerReady = false;
+let workerStartupInfo = null;
 let pendingRequests = new Map();
 
 function startPythonWorker() {
@@ -283,6 +286,7 @@ function startPythonWorker() {
             if (message.status === "ready") {
                 clearTimeout(startupTimeout);
                 workerReady = true;
+                workerStartupInfo = message;
 
                 console.log("\nAPI iniciada com modelo carregado.");
                 console.log(`Dispositivo usado pelo PyTorch: ${message.device}`);
@@ -418,6 +422,22 @@ async function bootstrap() {
     }
 
     const app = express();
+
+    app.use(express.static(PUBLIC_DIR));
+
+    app.get("/health", (req, res) => {
+        return res.json({
+            ok: true,
+            ready: workerReady,
+            device: workerStartupInfo ? workerStartupInfo.device : null,
+            classes: workerStartupInfo ? workerStartupInfo.classes : [],
+            modelPath: MODEL_PATH
+        });
+    });
+
+    app.get("/", (req, res) => {
+        return res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+    });
 
     app.post("/infer", upload.single("image"), async (req, res) => {
         if (!req.file) {

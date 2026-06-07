@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classificador de Soja</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M7.5 8.5 12 4l4.5 4.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M5 15.5v2.2A2.3 2.3 0 0 0 7.3 20h9.4A2.3 2.3 0 0 0 19 17.7v-2.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+    </symbol>
+    <symbol id="icon-scan" viewBox="0 0 24 24">
+      <path d="M5 8V6.5A1.5 1.5 0 0 1 6.5 5H8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M16 5h1.5A1.5 1.5 0 0 1 19 6.5V8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M19 16v1.5A1.5 1.5 0 0 1 17.5 19H16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M8 19H6.5A1.5 1.5 0 0 1 5 17.5V16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M9 12h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M12 9v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+    </symbol>
+    <symbol id="icon-clear" viewBox="0 0 24 24">
+      <path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M18 6 6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+    </symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24">
+      <path d="M4.5 6.5A2 2 0 0 1 6.5 4.5h11A2 2 0 0 1 19.5 6.5v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M8 11.5a1.5 1.5 0 1 0 0-.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M5.5 17l4.2-4.2a1.2 1.2 0 0 1 1.7 0l1.6 1.6a1.2 1.2 0 0 0 1.7 0L18.5 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+      <path d="M12 4.5 20 18H4z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <path d="M12 9v4.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+      <circle cx="12" cy="16.8" r="1" fill="currentColor"></circle>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5.5 12.5 9.5 16.5 18.5 7.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+    </symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="title-block">
+        <p class="eyebrow">Modelo de inferencia em PyTorch</p>
+        <h1>Classificador de soja</h1>
+        <p class="lede">Envie uma imagem da planta e veja a etapa prevista pelo modelo treinado.</p>
+      </div>
+      <div class="health-pill" data-health>Verificando status</div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <div class="panel-head">
+          <div>
+            <p class="panel-label">Imagem</p>
+            <h2 id="upload-title">Enviar para analise</h2>
+          </div>
+          <button type="button" class="icon-button" id="clear-button" aria-label="Limpar imagem">
+            <svg class="icon" aria-hidden="true"><use href="#icon-clear"></use></svg>
+          </button>
+        </div>
+
+        <form id="upload-form" class="uploader" novalidate>
+          <input
+            id="image-input"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/bmp"
+            hidden
+          >
+
+          <label class="dropzone" id="dropzone" for="image-input" aria-label="Selecionar imagem">
+            <div class="dropzone-inner">
+              <div class="preview-frame" data-preview-frame>
+                <div class="preview-empty" data-empty-state>
+                  <svg class="dropzone-icon" aria-hidden="true"><use href="#icon-image"></use></svg>
+                  <strong>Arraste uma imagem ou escolha um arquivo</strong>
+                  <span>JPEG, PNG, WEBP ou BMP, ate 8 MB</span>
+                </div>
+                <img class="preview-image" data-preview-image alt="Preview da imagem enviada" hidden>
+              </div>
+            </div>
+          </label>
+
+          <p class="file-meta" id="file-help" data-file-info>Nenhum arquivo selecionado.</p>
+
+          <div class="action-row">
+            <button type="button" class="secondary-button" id="browse-button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+              <span>Selecionar imagem</span>
+            </button>
+            <button type="submit" class="primary-button" id="analyze-button" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg>
+              <span>Analisar imagem</span>
+            </button>
+          </div>
+        </form>
+
+        <p class="inline-message" data-upload-message>Escolha uma imagem para iniciar.</p>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="results-title">
+        <div class="panel-head">
+          <div>
+            <p class="panel-label">Resultado</p>
+            <h2 id="results-title">Previsao do modelo</h2>
+          </div>
+          <div class="status-badge neutral" data-result-status>Aguardando imagem</div>
+        </div>
+
+        <div class="result-body">
+          <div class="result-summary">
+            <p class="result-eyebrow">Classe prevista</p>
+            <h3 data-predicted-class>Sem analise ainda</h3>
+            <p class="result-subtext" data-predicted-index>Envie uma imagem para receber o resultado.</p>
+
+            <div class="confidence-line">
+              <div class="confidence-head">
+                <span>Confianca</span>
+                <strong data-confidence>--</strong>
+              </div>
+              <div class="confidence-track" aria-hidden="true">
+                <div class="confidence-fill" data-confidence-fill></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="prediction-list" data-top-predictions>
+            <div class="empty-state">
+              <svg class="empty-icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+              <p>As tres melhores previsoes vao aparecer aqui.</p>
+            </div>
+          </div>
+
+          <div class="status-box" data-status-box>
+            <svg class="status-icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+            <p data-status-message>Pronto para analisar.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
